@@ -1,0 +1,564 @@
+{
+  "name": "Legal Contract Automation and Risk Analysis Platform Builder",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Legal Document Requirements",
+        "formDescription": "Please provide your business requirements, regulatory constraints, and risk factors for contract generation",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Contract Type",
+              "fieldName": "contractType",
+              "placeholder": "e.g., NDA, Service Agreement, Employment Contract"
+            },
+            {
+              "fieldLabel": "Business Requirements",
+              "fieldType": "textarea",
+              "fieldName": "businessRequirements",
+              "placeholder": "Describe the key business terms and conditions"
+            },
+            {
+              "fieldLabel": "Regulatory Constraints",
+              "fieldType": "textarea",
+              "fieldName": "regulatoryConstraints",
+              "placeholder": "Specify applicable laws, jurisdictions, and compliance requirements"
+            },
+            {
+              "fieldLabel": "Risk Factors",
+              "fieldType": "textarea",
+              "fieldName": "riskFactors",
+              "placeholder": "Identify potential legal risks or concerns"
+            },
+            {
+              "fieldLabel": "Jurisdiction",
+              "fieldName": "jurisdiction",
+              "placeholder": "e.g., California, New York, EU"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ab860bfa-df0e-4e52-a127-2815e106870e",
+      "name": "Legal Requirements Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        256,
+        400
+      ],
+      "webhookId": "062a22c3-f43e-4457-9ea8-29496ea8cdfb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "contract_type",
+              "value": "={{ $json.Contract_Type }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "business_requirements",
+              "value": "={{ $json.Business_Requirements }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "regulatory_constraints",
+              "value": "={{ $json.Regulatory_Constraints }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "risk_factors",
+              "value": "={{ $json.Risk_Factors }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "jurisdiction",
+              "value": "={{ $json.Jurisdiction }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "submission_date",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7830e073-d1df-478e-8e84-513e911e78e3",
+      "name": "Prepare Form Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Return JSON:\n\n{\n  \"risk_level\": \"high | medium | low\",\n  \"summary\": \"...\",\n  \"issues\": []\n}\n\nIf information missing, infer safest reasonable risk_level.\nNever return null.",
+        "options": {
+          "systemMessage": "You are a legal document automation expert. Analyze the provided business requirements, regulatory constraints, and risk factors to generate a comprehensive contract analysis. Your output must include: 1) Customized contract clauses tailored to the business needs, 2) Identified legal risks with severity ratings, 3) Risk mitigation clauses and recommendations, 4) Compliance requirements for the specified jurisdiction, 5) Suggested contract structure and key terms."
+        }
+      },
+      "id": "9a8c2024-3d92-4a02-a0f2-fa82c25a5717",
+      "name": "Contract Analysis Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        704,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"contract_type\": {\"type\": \"string\"},\n    \"jurisdiction\": {\"type\": \"string\"},\n    \"risk_level\": {\"type\": \"string\", \"enum\": [\"high\", \"medium\", \"low\"]},\n    \"identified_risks\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"risk_description\": {\"type\": \"string\"},\n          \"severity\": {\"type\": \"string\"},\n          \"mitigation_clause\": {\"type\": \"string\"}\n        }\n      }\n    },\n    \"compliance_requirements\": {\n      \"type\": \"array\",\n      \"items\": {\"type\": \"string\"}\n    },\n    \"recommended_clauses\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"clause_title\": {\"type\": \"string\"},\n          \"clause_text\": {\"type\": \"string\"},\n          \"purpose\": {\"type\": \"string\"}\n        }\n      }\n    },\n    \"contract_structure\": {\"type\": \"string\"}\n  },\n  \"required\": [\"contract_type\", \"jurisdiction\", \"risk_level\", \"identified_risks\", \"compliance_requirements\", \"recommended_clauses\"]\n}"
+      },
+      "id": "ab5af997-eb19-4d58-8261-943f483ab059",
+      "name": "Contract Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        848,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.risk_level }}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.risk_level }}",
+                    "rightValue": "medium",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.risk_level }}",
+                    "rightValue": "low",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "4a33af66-54d0-4e10-9fde-c97fa9cac318",
+      "name": "Route by Risk Level",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1056,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "title": "={{ $json.output.contract_type }} - HIGH RISK - {{ $json.output.jurisdiction }}"
+      },
+      "id": "4bd5967d-05ce-4d27-b1b2-ea312bd856fb",
+      "name": "Generate High Risk Contract",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        304
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "oKv4kxD5Pbf8cx8D",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "title": "={{ $json.output.contract_type }} - MEDIUM RISK - {{ $json.output.jurisdiction }}"
+      },
+      "id": "47c7f9a6-b0a4-4cc3-a165-d612943b5cbe",
+      "name": "Generate Medium Risk Contract",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        560
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "oKv4kxD5Pbf8cx8D",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "title": "={{ $json.output.contract_type }} - LOW RISK - {{ $json.output.jurisdiction }}"
+      },
+      "id": "337fe078-52c2-4ca3-a3dc-3b99cb91974c",
+      "name": "Generate Low Risk Contract",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        752
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "oKv4kxD5Pbf8cx8D",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "contract_type",
+              "value": "={{ $json.contract_type }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "jurisdiction",
+              "value": "={{ $json.jurisdiction }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "risk_level",
+              "value": "={{ $json.risk_level }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "document_id",
+              "value": "={{ $json.documentId }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "document_url",
+              "value": "={{ $json.documentUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "generated_date",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "total_risks",
+              "value": "={{ $json.identified_risks.length }}",
+              "type": "number"
+            },
+            {
+              "id": "id-8",
+              "name": "compliance_count",
+              "value": "={{ $json.compliance_requirements.length }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6c25ff37-d713-466b-9d5e-2939c64a1194",
+      "name": "Prepare Contract Records",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1504,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__generated_contracts__>"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "c1e06138-3e5b-4b7c-81ce-f8aab2177cde",
+      "name": "Store Generated Contracts",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1728,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "<__PLACEHOLDER_VALUE__recipient_email__>",
+        "subject": "=Legal Contract Generated: {{ $json.contract_type }} ({{ $json.risk_level.toUpperCase() }} Risk)",
+        "message": "=<h2>Contract Generation Complete</h2>\n\n<p>A new <strong>{{ $json.contract_type }}</strong> contract has been generated for <strong>{{ $json.jurisdiction }}</strong>.</p>\n\n<h3>Summary</h3>\n<ul>\n  <li><strong>Risk Level:</strong> {{ $json.risk_level.toUpperCase() }}</li>\n  <li><strong>Total Risks Identified:</strong> {{ $json.total_risks }}</li>\n  <li><strong>Compliance Requirements:</strong> {{ $json.compliance_count }}</li>\n  <li><strong>Generated:</strong> {{ $json.generated_date }}</li>\n</ul>\n\n<h3>Document Access</h3>\n<p><a href=\"{{ $json.document_url }}\">View Contract Document</a></p>\n\n<p><em>This contract has been automatically generated based on your submitted requirements. Please review carefully before use.</em></p>",
+        "options": {}
+      },
+      "id": "f9aead4d-d05c-4dc9-9c83-e1bcc4c34d4d",
+      "name": "Send Email Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1952,
+        592
+      ],
+      "webhookId": "349144c0-72a1-4b62-94ae-7fbb3a09df1b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xXsZ7vdAh0zsqFlQ",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.1-8b-instant",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        560,
+        816
+      ],
+      "id": "21184b22-e279-402d-85b6-4d0564e8e952",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "ahxkrJtE9zSLzdMZ",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Legal Requirements Form": {
+      "main": [
+        [
+          {
+            "node": "Prepare Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Form Data": {
+      "main": [
+        [
+          {
+            "node": "Contract Analysis Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contract Output Parser": {
+      "ai_outputParser": [
+        []
+      ]
+    },
+    "Contract Analysis Agent": {
+      "main": [
+        [
+          {
+            "node": "Route by Risk Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Risk Level": {
+      "main": [
+        [
+          {
+            "node": "Generate High Risk Contract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Medium Risk Contract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Low Risk Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate High Risk Contract": {
+      "main": [
+        [
+          {
+            "node": "Prepare Contract Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Medium Risk Contract": {
+      "main": [
+        [
+          {
+            "node": "Prepare Contract Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Low Risk Contract": {
+      "main": [
+        [
+          {
+            "node": "Prepare Contract Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Contract Records": {
+      "main": [
+        [
+          {
+            "node": "Store Generated Contracts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Generated Contracts": {
+      "main": [
+        [
+          {
+            "node": "Send Email Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Contract Analysis Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5e9f959b-2036-4c2f-ad5c-744377d3f806",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "45b0d1ecda869369ee2e7bfd5e74f7a8b0a76f9b9a7f735f6039e07de61afb46"
+  },
+  "id": "AMUwxJOkwPIyPL68",
+  "tags": []
+}
